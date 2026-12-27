@@ -9,7 +9,7 @@ console.log(bgGreen(`version: ${version}`));
 await emptyDir("./.npm");
 
 await build({
-  entryPoints: ["./mod.ts"],
+  entryPoints: ["./src/index.ts"],
   outDir: "./.npm",
   shims: {
     deno: false,
