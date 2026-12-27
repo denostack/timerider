@@ -37,7 +37,7 @@ export function createTimeout(cb: (...args: any[]) => void, delay?: number | Dat
         cb();
       }, remains);
     } else {
-      timer = setTimeout(resume, Math.min(remains >> 1, MAX_DELAY));
+      timer = setTimeout(resume, Math.min(Math.floor(remains / 2), MAX_DELAY));
     }
     return timeoutInstance;
   }
@@ -92,7 +92,7 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
         resume();
       }, remains);
     } else {
-      timer = setTimeout(resume, Math.min(remains >> 1, MAX_DELAY));
+      timer = setTimeout(resume, Math.min(Math.floor(remains / 2), MAX_DELAY));
     }
     return intervalInstance;
   }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mock, test } from "node:test";
+import { mock, test, type TestContext } from "node:test";
 import { createInterval, createTimeout } from "./timer.ts";
 
 function sleep(ms: number) {
@@ -164,3 +164,61 @@ test("createInterval() - can be cleared", async (t) => {
   // Should still be 1 call
   assert.equal(spyCallback.mock.callCount(), 1);
 });
+
+// --- Regression Tests (mocked clock) ---
+
+const MAX_DELAY = 2 ** 31 - 1;
+const DAY = 24 * 60 * 60 * 1000;
+
+for (const days of [30, 60]) {
+  test(`createTimeout() - waits ${days} days without overflowing setTimeout`, (t) => {
+    const clock = mockClock(t);
+    const spyCallback = mock.fn(() => {});
+    const timer = createTimeout(spyCallback, days * DAY);
+    t.after(() => timer.clear());
+
+    assert.equal(clock.lastDelay(), Math.min((days * DAY) / 2, MAX_DELAY));
+    clock.runUntil(() => spyCallback.mock.callCount() === 1);
+
+    assert.equal(clock.elapsed(), days * DAY);
+    assert.equal(timer.state(), "completed");
+  });
+
+  test(`createInterval() - waits ${days} days without overflowing setTimeout`, (t) => {
+    const clock = mockClock(t);
+    const spyCallback = mock.fn(() => {});
+    const timer = createInterval(spyCallback, days * DAY);
+    t.after(() => timer.clear());
+
+    assert.equal(clock.lastDelay(), Math.min((days * DAY) / 2, MAX_DELAY));
+    clock.runUntil(() => spyCallback.mock.callCount() === 1);
+    assert.equal(clock.elapsed(), days * DAY);
+
+    clock.runUntil(() => spyCallback.mock.callCount() === 2);
+    assert.equal(clock.elapsed(), 2 * days * DAY);
+  });
+}
+
+function mockClock(t: TestContext) {
+  const startedAt = 1_800_000_000_000;
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: startedAt });
+  const spySetTimeout = t.mock.method(globalThis, "setTimeout");
+
+  const lastDelay = () => Number(spySetTimeout.mock.calls.at(-1)?.arguments[1]);
+  return {
+    lastDelay,
+    elapsed: () => Date.now() - startedAt,
+    // tick() moves Date to its end before running timers, so step 1ms at a time
+    advance(ms: number) {
+      for (let i = 0; i < ms; i++) t.mock.timers.tick(1);
+    },
+    // Moves the clock forward while a callback is running
+    block(ms: number) {
+      t.mock.timers.setTime(Date.now() + ms);
+    },
+    runUntil(done: () => boolean) {
+      for (let i = 0; i < 100 && !done(); i++) t.mock.timers.tick(lastDelay());
+      assert.ok(done(), "Expected the timer to run within 100 wakeups");
+    },
+  };
+}
