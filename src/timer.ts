@@ -30,6 +30,7 @@ export function createTimeout(cb: (...args: any[]) => void, delay?: number | Dat
       waitUntil = Date.now() + pauseRemains;
       pauseRemains = null;
     }
+    timer && clearTimeout(timer);
     const remains = Math.max(0, waitUntil - Date.now());
     if (remains <= ACCURACY) {
       timer = setTimeout(() => {
@@ -84,6 +85,7 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
       waitUntil = Date.now() + pauseRemains;
       pauseRemains = null;
     }
+    timer && clearTimeout(timer);
     const remains = Math.max(0, waitUntil - Date.now());
     if (remains <= ACCURACY) {
       timer = setTimeout(() => {

@@ -199,6 +199,60 @@ for (const days of [30, 60]) {
   });
 }
 
+test("createTimeout() - resume() while waiting does not run callback twice", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  timer.resume().resume();
+  clock.advance(200);
+
+  assert.equal(spyCallback.mock.callCount(), 1);
+});
+
+test("createTimeout() - clear() after resume() while waiting cancels callback", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  timer.resume();
+  timer.clear();
+  clock.advance(200);
+
+  assert.equal(spyCallback.mock.callCount(), 0);
+});
+
+test("createInterval() - resume() while waiting does not duplicate the interval", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  timer.resume().resume();
+  clock.advance(200);
+  assert.equal(spyCallback.mock.callCount(), 4);
+
+  timer.resume();
+  timer.clear();
+  clock.advance(200);
+  assert.equal(spyCallback.mock.callCount(), 4);
+});
+
+test("createInterval() - pause() and resume() inside callback keeps the interval", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {
+    timer.pause().resume();
+  });
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  clock.advance(200);
+  assert.equal(spyCallback.mock.callCount(), 4);
+  assert.equal(timer.state(), "waiting");
+});
+
 function mockClock(t: TestContext) {
   const startedAt = 1_800_000_000_000;
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: startedAt });
