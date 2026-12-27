@@ -1,13 +1,10 @@
 # timerider <a href="https://github.com/denostack"><img src="https://raw.githubusercontent.com/denostack/images/main/logo.svg" width="160" align="right" /></a>
 
 <p>
-  <a href="https://github.com/denostack/timerider/actions"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/denostack/timerider/ci.yml?branch=main&logo=github&style=flat-square" /></a>
-  <a href="https://codecov.io/gh/denostack/timerider"><img alt="Coverage" src="https://img.shields.io/codecov/c/gh/denostack/timerider?style=flat-square" /></a>
-  <img alt="License" src="https://img.shields.io/npm/l/timerider.svg?style=flat-square" />
-  <img alt="Language Typescript" src="https://img.shields.io/badge/language-Typescript-007acc.svg?style=flat-square" />
-  <br />
   <a href="https://www.npmjs.com/package/timerider"><img alt="NPM Version" src="https://img.shields.io/npm/v/timerider.svg?style=flat-square&logo=npm" /></a>
-  <a href="https://npmcharts.com/compare/timerider?minimal=true"><img alt="Downloads" src="https://img.shields.io/npm/dt/timerider.svg?style=flat-square" /></a>
+  <a href="https://npmcharts.com/compare/timerider?minimal=true"><img alt="Downloads" src="https://img.shields.io/npm/d18m/timerider.svg?style=flat-square" /></a>
+  <a href="https://github.com/denostack/timerider/actions/workflows/ci.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/denostack/timerider/ci.yml?branch=main&logo=github&style=flat-square" /></a>
+  <a href="https://codecov.io/gh/denostack/timerider"><img alt="Coverage" src="https://img.shields.io/codecov/c/gh/denostack/timerider?style=flat-square" /></a>
 </p>
 
 Accurate timers with drift correction, pause/resume, and long delay support.
@@ -135,3 +132,7 @@ interface Timer {
   clear(): void;
 }
 ```
+
+## License
+
+[MIT](./LICENSE)
