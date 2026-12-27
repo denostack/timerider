@@ -1,0 +1,51 @@
+{
+  "name": "timerider",
+  "version": "0.1.0",
+  "description": "Accurate timers with drift correction, pause/resume, and long delay support.",
+  "keywords": [
+    "drift-correction",
+    "interval",
+    "long-delay",
+    "pause",
+    "resume",
+    "timeout",
+    "timer"
+  ],
+  "bugs": {
+    "url": "https://github.com/denostack/timerider/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/denostack/timerider.git"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!dist/**/*.test.*",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "pretest": "npm run build",
+    "test": "node --config-file=node.config.json --test \"dist/**/*.test.js\"",
+    "check": "oxfmt --check && oxlint --type-aware",
+    "fix": "oxfmt && oxlint --type-aware --fix",
+    "prepublishOnly": "npm run check && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2"
+  }
+}

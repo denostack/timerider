@@ -10,24 +10,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Git Checkout Deno Module
-        uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          deno-version: v2.x
-      - name: Format
-        run: deno fmt --check
-      - name: Lint
-        run: deno lint
-      - name: Unit Test
-        run: deno test --coverage=coverage
-      - name: Create coverage report
-        run: deno coverage ./coverage --lcov > coverage.lcov
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Check
+        run: npm run check
+      - name: Test
+        run: npm test
       - name: Collect coverage
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: denostack/timerider
           files: ./coverage.lcov
-      - name: Build Module
-        run: deno task build:npm

@@ -6,7 +6,6 @@
   <img alt="License" src="https://img.shields.io/npm/l/timerider.svg?style=flat-square" />
   <img alt="Language Typescript" src="https://img.shields.io/badge/language-Typescript-007acc.svg?style=flat-square" />
   <br />
-  <a href="https://jsr.io/@denostack/timerider"><img alt="JSR version" src="https://jsr.io/badges/@denostack/timerider?style=flat-square" /></a>
   <a href="https://www.npmjs.com/package/timerider"><img alt="NPM Version" src="https://img.shields.io/npm/v/timerider.svg?style=flat-square&logo=npm" /></a>
   <a href="https://npmcharts.com/compare/timerider?minimal=true"><img alt="Downloads" src="https://img.shields.io/npm/dt/timerider.svg?style=flat-square" /></a>
 </p>
@@ -26,17 +25,11 @@ Timerider improves upon standard timers in three key ways:
 
 ## Installation
 
-### Deno
-
-```bash
-deno add jsr:@denostack/timerider
-```
-
-### Node.js & Browser
-
 ```bash
 npm install timerider
 ```
+
+Deno users can import it with the `npm:` specifier: `import { createTimeout } from "npm:timerider";`
 
 ## Usage
 
@@ -45,7 +38,7 @@ npm install timerider
 `createTimeout` works like `setTimeout` but returns a `Timer` object with additional control.
 
 ```ts
-import { createTimeout } from "@denostack/timerider";
+import { createTimeout } from "timerider";
 
 // Basic usage
 createTimeout(() => {
@@ -71,7 +64,7 @@ setTimeout(() => {
 `createInterval` works like `setInterval` but with built-in drift correction.
 
 ```ts
-import { createInterval } from "@denostack/timerider";
+import { createInterval } from "timerider";
 
 createInterval(() => {
   console.log("Tick every 1 second");
@@ -83,7 +76,7 @@ createInterval(() => {
 Standard timers fail with delays larger than ~24.8 days (2^31 - 1 milliseconds). Timerider handles this seamlessly.
 
 ```ts
-import { createTimeout } from "@denostack/timerider";
+import { createTimeout } from "timerider";
 
 // Wait for 30 days
 const thirtyDays = 1000 * 60 * 60 * 24 * 30;
