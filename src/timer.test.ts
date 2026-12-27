@@ -306,6 +306,50 @@ test("createInterval() - clear() inside callback stops the interval", (t) => {
   assert.equal(timer.state(), "completed");
 });
 
+test("createInterval() - skips runs missed during a slow callback", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {
+    clock.block(120);
+  });
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  // Runs at 50, returns at 170, so 100 and 150 are skipped
+  clock.advance(50);
+  clock.advance(29);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 2);
+});
+
+test("createInterval() - starts immediately from a date in the distant past", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+
+  const startedAt = performance.now();
+  const timer = createInterval(spyCallback, 1, new Date(Date.now() - 1e10));
+  t.after(() => timer.clear());
+  const blockedFor = performance.now() - startedAt;
+
+  assert.ok(blockedFor < 1000, `Expected no blocking, got ${blockedFor}ms`);
+  assert.equal(clock.lastDelay(), 1);
+  clock.advance(3);
+  assert.equal(spyCallback.mock.callCount(), 3);
+});
+
+test("createInterval() - treats a negative interval as 0", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {
+    if (spyCallback.mock.callCount() === 2) timer.clear();
+  });
+  const timer = createInterval(spyCallback, -50);
+  t.after(() => timer.clear());
+
+  assert.equal(clock.lastDelay(), 0);
+  clock.advance(10);
+  assert.equal(spyCallback.mock.callCount(), 3);
+});
+
 function mockClock(t: TestContext) {
   const startedAt = 1_800_000_000_000;
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: startedAt });

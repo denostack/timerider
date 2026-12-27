@@ -134,12 +134,12 @@ function parseDelay(delay: number | Date): number {
 }
 
 function parseInterval(from: number, interval: number) {
-  if (interval === 0) {
+  if (interval <= 0) {
     return from;
   }
   const now = Date.now();
-  while (now >= from) {
-    from += interval;
+  if (now < from) {
+    return from;
   }
-  return from;
+  return from + (Math.floor((now - from) / interval) + 1) * interval;
 }
