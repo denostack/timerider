@@ -322,6 +322,27 @@ test("createInterval() - skips runs missed during a slow callback", (t) => {
   assert.equal(spyCallback.mock.callCount(), 2);
 });
 
+test("createInterval() - does not run twice when the timer fires early", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  // setTimeout can fire while Date.now() is still 1ms before the schedule
+  const now = Date.now;
+  t.mock.method(Date, "now", () => now() - 1);
+
+  clock.advance(50);
+  assert.equal(clock.elapsed(), 49);
+  assert.equal(spyCallback.mock.callCount(), 1);
+
+  clock.advance(50);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  clock.advance(1);
+  assert.equal(clock.elapsed(), 100);
+  assert.equal(spyCallback.mock.callCount(), 2);
+});
+
 test("createInterval() - starts immediately from a date in the distant past", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {});

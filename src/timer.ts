@@ -95,6 +95,8 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
     if (remains <= ACCURACY) {
       timer = setTimeout(() => {
         timer = null;
+        // move on first, as the timer may fire slightly before waitUntil
+        waitUntil += Math.max(0, interval || 0);
         cb();
         if (pauseRemains !== null) return;
         // skip the runs missed while the callback was running
