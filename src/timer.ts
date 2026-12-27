@@ -75,7 +75,12 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
   const intervalInstance = {} as Timer;
   function pause() {
     if (isCompleted) return intervalInstance;
-    timer && clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    } else {
+      // called inside the callback, which may have run past the next schedule
+      waitUntil = parseInterval(waitUntil, interval || 0);
+    }
     pauseRemains = pauseRemains ?? waitUntil - Date.now();
     return intervalInstance;
   }
@@ -89,7 +94,10 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
     const remains = Math.max(0, waitUntil - Date.now());
     if (remains <= ACCURACY) {
       timer = setTimeout(() => {
+        timer = null;
         cb();
+        if (pauseRemains !== null) return;
+        // skip the runs missed while the callback was running
         waitUntil = parseInterval(waitUntil, interval || 0);
         resume();
       }, remains);

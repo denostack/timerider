@@ -240,6 +240,46 @@ test("createInterval() - resume() while waiting does not duplicate the interval"
   assert.equal(spyCallback.mock.callCount(), 4);
 });
 
+test("createInterval() - pause() inside callback keeps the timer paused", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {
+    timer.pause();
+  });
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  clock.advance(300);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  assert.equal(timer.state(), "paused");
+
+  // A full interval passes after resuming
+  timer.resume();
+  clock.advance(49);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 2);
+});
+
+test("createInterval() - pause() at the end of a slow callback keeps the schedule", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {
+    clock.block(120);
+    timer.pause();
+  });
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  // Runs at 50, returns at 170, so the next slot is 200
+  clock.advance(50);
+  assert.equal(timer.state(), "paused");
+
+  timer.resume();
+  clock.advance(29);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 2);
+});
+
 test("createInterval() - pause() and resume() inside callback keeps the interval", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {
@@ -251,6 +291,19 @@ test("createInterval() - pause() and resume() inside callback keeps the interval
   clock.advance(200);
   assert.equal(spyCallback.mock.callCount(), 4);
   assert.equal(timer.state(), "waiting");
+});
+
+test("createInterval() - clear() inside callback stops the interval", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {
+    timer.clear();
+  });
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  clock.advance(200);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  assert.equal(timer.state(), "completed");
 });
 
 function mockClock(t: TestContext) {
