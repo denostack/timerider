@@ -1,6 +1,6 @@
 {
   "name": "timerider",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Accurate timers with drift correction, pause/resume, and long delay support.",
   "keywords": [
     "drift-correction",
