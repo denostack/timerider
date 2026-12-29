@@ -11,13 +11,15 @@ Accurate timers with drift correction, pause/resume, and long delay support.
 
 ## Features
 
-Timerider improves upon standard timers in three key ways:
+Timerider improves upon standard timers in four key ways:
 
 1. **Time Drift Correction**: Automatically corrects time drift for both `setInterval` and `setTimeout`, ensuring more
    accurate timing over long periods.
-2. **Long Delay Support**: Handles delays longer than the 32-bit integer limit (`2^31 - 1` ms), which standard timers
+2. **No Early Execution**: In Node.js, `setTimeout` and `setInterval` can fire about 1ms early according to `Date.now()`.
+   Timerider checks the clock on wake-up and waits again if needed, so a callback never runs before its scheduled time.
+3. **Long Delay Support**: Handles delays longer than the 32-bit integer limit (`2^31 - 1` ms), which standard timers
    cannot process correctly.
-3. **Pause & Resume**: Adds the ability to pause a timer and resume it later, perfect for games or interactive
+4. **Pause & Resume**: Adds the ability to pause a timer and resume it later, perfect for games or interactive
    applications.
 
 ## Installation
