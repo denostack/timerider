@@ -101,7 +101,7 @@ Creates a timer that executes the callback after the specified delay.
 Creates a timer that repeatedly executes the callback at the specified interval.
 
 - `callback`: Function to execute.
-- `interval`: Number (ms) for the repetition interval.
+- `interval`: Number (ms) for the repetition interval. Throws a `RangeError` if it is `NaN`.
 - `delay`: (Optional) Number (ms) or Date object for the initial start delay.
 - Returns: `Timer`
 

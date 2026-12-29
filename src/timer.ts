@@ -63,6 +63,8 @@ export function createInterval(cb: (...args: any[]) => void, interval: number): 
 export function createInterval(cb: (...args: any[]) => void, interval: number, delayMs: number): Timer;
 export function createInterval(cb: (...args: any[]) => void, interval: number, delayDate: Date): Timer;
 export function createInterval(cb: (...args: any[]) => void, interval?: number, delay?: number | Date): Timer {
+  if (Number.isNaN(interval)) throw new RangeError("interval must not be NaN");
+
   let waitUntil = parseInterval(parseDelay(delay ?? 0), interval ?? 0);
   let cancel: (() => void) | null = null;
   let pauseRemains: number | null = null;

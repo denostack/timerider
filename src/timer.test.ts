@@ -452,6 +452,10 @@ test("createInterval() - starts immediately from a date in the distant past", (t
   assert.equal(spyCallback.mock.callCount(), 3);
 });
 
+test("createInterval() - throws when the interval is NaN", () => {
+  assert.throws(() => createInterval(() => {}, NaN), RangeError);
+});
+
 test("createInterval() - treats a negative interval as 0", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {
