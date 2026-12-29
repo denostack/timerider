@@ -13,14 +13,14 @@ export function createTimeout(cb: (...args: any[]) => void, ms: number): Timer;
 export function createTimeout(cb: (...args: any[]) => void, date: Date): Timer;
 export function createTimeout(cb: (...args: any[]) => void, delay?: number | Date): Timer {
   let waitUntil = parseDelay(delay ?? 0);
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancel: (() => void) | null = null;
   let pauseRemains: number | null = null;
   let isCompleted = false;
 
   const timeoutInstance = {} as Timer;
   function pause() {
     if (isCompleted) return timeoutInstance;
-    timer && clearTimeout(timer);
+    cancel?.();
     pauseRemains = pauseRemains ?? waitUntil - Date.now();
     return timeoutInstance;
   }
@@ -31,20 +31,15 @@ export function createTimeout(cb: (...args: any[]) => void, delay?: number | Dat
       if (!(delay instanceof Date)) waitUntil = Date.now() + pauseRemains;
       pauseRemains = null;
     }
-    timer && clearTimeout(timer);
-    const remains = Math.max(0, waitUntil - Date.now());
-    if (remains <= ACCURACY) {
-      timer = setTimeout(() => {
-        isCompleted = true;
-        cb();
-      }, remains);
-    } else {
-      timer = setTimeout(resume, Math.min(Math.floor(remains / 2), MAX_DELAY));
-    }
+    cancel?.();
+    cancel = setAccurateTimeout(() => {
+      isCompleted = true;
+      cb();
+    }, waitUntil);
     return timeoutInstance;
   }
   function clear() {
-    timer && clearTimeout(timer);
+    cancel?.();
     isCompleted = true;
   }
   function state() {
@@ -69,15 +64,15 @@ export function createInterval(cb: (...args: any[]) => void, interval: number, d
 export function createInterval(cb: (...args: any[]) => void, interval: number, delayDate: Date): Timer;
 export function createInterval(cb: (...args: any[]) => void, interval?: number, delay?: number | Date): Timer {
   let waitUntil = parseInterval(parseDelay(delay ?? 0), interval ?? 0);
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancel: (() => void) | null = null;
   let pauseRemains: number | null = null;
   let isCompleted = false;
 
   const intervalInstance = {} as Timer;
   function pause() {
     if (isCompleted) return intervalInstance;
-    if (timer) {
-      clearTimeout(timer);
+    if (cancel) {
+      cancel();
     } else {
       // called inside the callback, which may have run past the next schedule
       waitUntil = parseInterval(waitUntil, interval || 0);
@@ -91,26 +86,19 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
       waitUntil = Date.now() + pauseRemains;
       pauseRemains = null;
     }
-    timer && clearTimeout(timer);
-    const remains = Math.max(0, waitUntil - Date.now());
-    if (remains <= ACCURACY) {
-      timer = setTimeout(() => {
-        timer = null;
-        // move on first, as the timer may fire slightly before waitUntil
-        waitUntil += Math.max(0, interval || 0);
-        cb();
-        if (pauseRemains !== null) return;
-        // skip the runs missed while the callback was running
-        waitUntil = parseInterval(waitUntil, interval || 0);
-        resume();
-      }, remains);
-    } else {
-      timer = setTimeout(resume, Math.min(Math.floor(remains / 2), MAX_DELAY));
-    }
+    cancel?.();
+    cancel = setAccurateTimeout(() => {
+      cancel = null;
+      cb();
+      if (pauseRemains !== null) return;
+      // skip the runs missed while the callback was running
+      waitUntil = parseInterval(waitUntil, interval || 0);
+      resume();
+    }, waitUntil);
     return intervalInstance;
   }
   function clear() {
-    timer && clearTimeout(timer);
+    cancel?.();
     isCompleted = true;
   }
   function state() {
@@ -145,4 +133,22 @@ function parseInterval(from: number, interval: number) {
     return from;
   }
   return from + (Math.floor((now - from) / interval) + 1) * interval;
+}
+
+function setAccurateTimeout(cb: () => void, until: number): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  function wait() {
+    const remains = Math.max(0, until - Date.now());
+    timer = setTimeout(
+      () => {
+        // setTimeout can fire about 1ms early, so check the clock again
+        if (Date.now() < until) wait();
+        else cb();
+      },
+      // approach a distant time in halves to correct the drift
+      remains <= ACCURACY ? remains : Math.min(Math.floor(remains / 2), MAX_DELAY),
+    );
+  }
+  wait();
+  return () => clearTimeout(timer);
 }

@@ -260,6 +260,27 @@ test("createTimeout() - runs on resume() when the Date passed while paused", (t)
   assert.equal(timer.state(), "completed");
 });
 
+test("createTimeout() - does not run early when the timer fires early", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  // setTimeout can fire while Date.now() is still 1ms before the deadline
+  const now = Date.now;
+  t.mock.method(Date, "now", () => now() - 1);
+
+  clock.advance(50);
+  assert.equal(clock.elapsed(), 49);
+  assert.equal(spyCallback.mock.callCount(), 0);
+  assert.equal(timer.state(), "waiting");
+
+  clock.advance(1);
+  assert.equal(clock.elapsed(), 50);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  assert.equal(timer.state(), "completed");
+});
+
 test("createInterval() - resume() while waiting does not duplicate the interval", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {});
@@ -358,7 +379,7 @@ test("createInterval() - skips runs missed during a slow callback", (t) => {
   assert.equal(spyCallback.mock.callCount(), 2);
 });
 
-test("createInterval() - does not run twice when the timer fires early", (t) => {
+test("createInterval() - runs once and on time when the timer fires early", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {});
   const timer = createInterval(spyCallback, 50);
@@ -368,15 +389,16 @@ test("createInterval() - does not run twice when the timer fires early", (t) => 
   const now = Date.now;
   t.mock.method(Date, "now", () => now() - 1);
 
-  clock.advance(50);
-  assert.equal(clock.elapsed(), 49);
-  assert.equal(spyCallback.mock.callCount(), 1);
-
-  clock.advance(50);
-  assert.equal(spyCallback.mock.callCount(), 1);
-  clock.advance(1);
-  assert.equal(clock.elapsed(), 100);
-  assert.equal(spyCallback.mock.callCount(), 2);
+  for (const [runs, time] of [
+    [1, 50],
+    [2, 100],
+  ]) {
+    while (clock.elapsed() < time - 1) clock.advance(1);
+    assert.equal(spyCallback.mock.callCount(), runs - 1);
+    clock.advance(1);
+    assert.equal(clock.elapsed(), time);
+    assert.equal(spyCallback.mock.callCount(), runs);
+  }
 });
 
 test("createInterval() - starts immediately from a date in the distant past", (t) => {
