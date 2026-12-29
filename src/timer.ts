@@ -118,10 +118,8 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
 }
 
 function parseDelay(delay: number | Date): number {
-  if (delay instanceof Date) {
-    return delay.getTime();
-  }
-  return Date.now() + delay;
+  const time = delay instanceof Date ? delay.getTime() : Date.now() + delay;
+  return Number.isNaN(time) ? Date.now() : time;
 }
 
 function parseInterval(from: number, interval: number) {

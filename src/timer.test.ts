@@ -429,6 +429,34 @@ test("createInterval() - treats a negative interval as 0", (t) => {
   assert.equal(spyCallback.mock.callCount(), 3);
 });
 
+for (const [name, delay] of [
+  ["NaN", NaN],
+  ["an invalid Date", new Date(NaN)],
+] as const) {
+  test(`createTimeout() - treats ${name} as no delay`, (t) => {
+    const clock = mockClock(t);
+    const spyCallback = mock.fn(() => {});
+    const timer = createTimeout(spyCallback, delay as number);
+    t.after(() => timer.clear());
+
+    assert.equal(clock.lastDelay(), 0);
+    clock.advance(10);
+    assert.equal(spyCallback.mock.callCount(), 1);
+  });
+
+  test(`createInterval() - treats ${name} as no delay`, (t) => {
+    const clock = mockClock(t);
+    const spyCallback = mock.fn(() => {});
+    const timer = createInterval(spyCallback, 50, delay as number);
+    t.after(() => timer.clear());
+
+    clock.advance(49);
+    assert.equal(spyCallback.mock.callCount(), 0);
+    clock.advance(151);
+    assert.equal(spyCallback.mock.callCount(), 4);
+  });
+}
+
 function mockClock(t: TestContext) {
   const startedAt = 1_800_000_000_000;
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: startedAt });
