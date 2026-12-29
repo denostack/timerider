@@ -93,7 +93,8 @@ Creates a timer that executes the callback after the specified delay.
 
 - `callback`: Function to execute.
 - `delay`: Number (ms) or Date object. A Date is an absolute deadline: pausing does not postpone it, and if it passes
-  while paused, the callback runs as soon as the timer is resumed.
+  while paused, the callback runs as soon as the timer is resumed. A number also follows the
+  system clock, but never waits longer than the given time when the clock is set back.
 - Returns: `Timer`
 
 ### `createInterval(callback, interval, delay?)`
@@ -101,7 +102,8 @@ Creates a timer that executes the callback after the specified delay.
 Creates a timer that repeatedly executes the callback at the specified interval.
 
 - `callback`: Function to execute.
-- `interval`: Number (ms) for the repetition interval. Throws a `RangeError` if it is `NaN`.
+- `interval`: Number (ms) for the repetition interval. Throws a `RangeError` if it is `NaN`. Runs follow the
+  system clock, so an hourly timer started on the hour stays on the hour even if the clock changes.
 - `delay`: (Optional) Number (ms) or Date object for the initial start delay.
 - Returns: `Timer`
 

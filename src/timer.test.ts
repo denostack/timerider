@@ -167,7 +167,8 @@ test("createInterval() - can be cleared", async (t) => {
 
 // --- Regression Tests (mocked clock) ---
 
-const MAX_DELAY = 2 ** 31 - 1;
+const MAX_WAIT = 60_000;
+const HOUR = 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 
 for (const days of [30, 60]) {
@@ -177,7 +178,7 @@ for (const days of [30, 60]) {
     const timer = createTimeout(spyCallback, days * DAY);
     t.after(() => timer.clear());
 
-    assert.equal(clock.lastDelay(), Math.min((days * DAY) / 2, MAX_DELAY));
+    assert.equal(clock.lastDelay(), MAX_WAIT);
     clock.runUntil(() => spyCallback.mock.callCount() === 1);
 
     assert.equal(clock.elapsed(), days * DAY);
@@ -190,7 +191,7 @@ for (const days of [30, 60]) {
     const timer = createInterval(spyCallback, days * DAY);
     t.after(() => timer.clear());
 
-    assert.equal(clock.lastDelay(), Math.min((days * DAY) / 2, MAX_DELAY));
+    assert.equal(clock.lastDelay(), MAX_WAIT);
     clock.runUntil(() => spyCallback.mock.callCount() === 1);
     assert.equal(clock.elapsed(), days * DAY);
 
@@ -441,15 +442,111 @@ test("createInterval() - starts immediately from a date in the distant past", (t
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {});
 
-  const startedAt = performance.now();
+  const startedAt = process.hrtime.bigint();
   const timer = createInterval(spyCallback, 1, new Date(Date.now() - 1e10));
   t.after(() => timer.clear());
-  const blockedFor = performance.now() - startedAt;
+  const blockedFor = Number(process.hrtime.bigint() - startedAt) / 1e6;
 
   assert.ok(blockedFor < 1000, `Expected no blocking, got ${blockedFor}ms`);
   assert.equal(clock.lastDelay(), 1);
   clock.advance(3);
   assert.equal(spyCallback.mock.callCount(), 3);
+});
+
+test("createTimeout() - does not wait longer when the system clock is set back", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, 1000);
+  t.after(() => timer.clear());
+
+  clock.advance(20);
+  clock.changeSystemTime(-HOUR);
+  clock.advance(979);
+  assert.equal(spyCallback.mock.callCount(), 0);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 1);
+});
+
+test("createTimeout() - runs sooner when the system clock is set forward", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, HOUR);
+  t.after(() => timer.clear());
+
+  clock.runUntil(() => clock.elapsed() >= HOUR / 6);
+  clock.changeSystemTime(HOUR / 2);
+  clock.runUntil(() => spyCallback.mock.callCount() === 1);
+  assert.equal(clock.elapsed(), HOUR);
+});
+
+test("createTimeout() - notices within a minute that a Date passed during sleep", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, new Date(Date.now() + 8 * HOUR));
+  t.after(() => timer.clear());
+
+  clock.advance(20);
+  clock.changeSystemTime(9 * HOUR);
+  clock.advance(MAX_WAIT);
+  assert.equal(spyCallback.mock.callCount(), 1);
+});
+
+test("createInterval() - stays on the hour when the system clock is set forward", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createInterval(spyCallback, HOUR);
+  t.after(() => timer.clear());
+
+  clock.runUntil(() => clock.elapsed() >= HOUR / 6);
+  clock.changeSystemTime(HOUR / 2);
+  for (const count of [1, 2]) {
+    clock.runUntil(() => spyCallback.mock.callCount() === count);
+    assert.equal(clock.elapsed(), count * HOUR);
+  }
+});
+
+test("createInterval() - moves to the nearest hour when the system clock is set back", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createInterval(spyCallback, HOUR);
+  t.after(() => timer.clear());
+
+  // 01:20 -> 22:20 on the previous day
+  clock.runUntil(() => clock.elapsed() >= HOUR + HOUR / 3);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  clock.changeSystemTime(-3 * HOUR);
+  clock.runUntil(() => spyCallback.mock.callCount() === 2);
+  assert.equal(clock.elapsed(), -HOUR);
+  clock.runUntil(() => spyCallback.mock.callCount() === 3);
+  assert.equal(clock.elapsed(), 0);
+});
+
+test("createInterval() - does not run before a Date when the system clock is set back", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createInterval(spyCallback, 50, new Date(Date.now() + 1000));
+  t.after(() => timer.clear());
+
+  clock.advance(20);
+  clock.changeSystemTime(-3000);
+  clock.advance(3979);
+  assert.equal(spyCallback.mock.callCount(), 0);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 1);
+});
+
+test("createTimeout() - follows the system clock for a Date", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, new Date(Date.now() + 1000));
+  t.after(() => timer.clear());
+
+  clock.advance(20);
+  clock.changeSystemTime(-3000);
+  clock.advance(3979);
+  assert.equal(spyCallback.mock.callCount(), 0);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 1);
 });
 
 test("createInterval() - throws when the interval is NaN", () => {
@@ -500,23 +597,34 @@ for (const [name, delay] of [
 function mockClock(t: TestContext) {
   const startedAt = 1_800_000_000_000;
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: startedAt });
-  const spySetTimeout = t.mock.method(globalThis, "setTimeout");
+  t.mock.method(performance, "now", () => Date.now() - startedAt);
+  let lastDelay = NaN;
+  const setTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", (cb: () => void, ms: number) => {
+    lastDelay = ms;
+    return setTimeout(cb, ms);
+  });
 
-  const lastDelay = () => Number(spySetTimeout.mock.calls.at(-1)?.arguments[1]);
   return {
-    lastDelay,
+    lastDelay: () => lastDelay,
     elapsed: () => Date.now() - startedAt,
     // tick() moves Date to its end before running timers, so step 1ms at a time
     advance(ms: number) {
       for (let i = 0; i < ms; i++) t.mock.timers.tick(1);
+    },
+    // Changes the system clock only, as a user or NTP would
+    changeSystemTime(ms: number) {
+      const now = Date.now;
+      t.mock.method(performance, "now", () => now() - startedAt);
+      t.mock.method(Date, "now", () => now() + ms);
     },
     // Moves the clock forward while a callback is running
     block(ms: number) {
       t.mock.timers.setTime(Date.now() + ms);
     },
     runUntil(done: () => boolean) {
-      for (let i = 0; i < 100 && !done(); i++) t.mock.timers.tick(lastDelay());
-      assert.ok(done(), "Expected the timer to run within 100 wakeups");
+      for (let i = 0; i < 200_000 && !done(); i++) t.mock.timers.tick(lastDelay);
+      assert.ok(done(), "Expected the timer to run within 200,000 wakeups");
     },
   };
 }
