@@ -224,6 +224,42 @@ test("createTimeout() - clear() after resume() while waiting cancels callback", 
   assert.equal(spyCallback.mock.callCount(), 0);
 });
 
+test("createTimeout() - pause() does not postpone a Date", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, new Date(Date.now() + 100));
+  t.after(() => timer.clear());
+
+  clock.advance(30);
+  timer.pause();
+  clock.advance(40);
+  timer.resume();
+
+  clock.advance(29);
+  assert.equal(spyCallback.mock.callCount(), 0);
+  clock.advance(1);
+  assert.equal(clock.elapsed(), 100);
+  assert.equal(spyCallback.mock.callCount(), 1);
+});
+
+test("createTimeout() - runs on resume() when the Date passed while paused", (t) => {
+  const clock = mockClock(t);
+  const spyCallback = mock.fn(() => {});
+  const timer = createTimeout(spyCallback, new Date(Date.now() + 100));
+  t.after(() => timer.clear());
+
+  timer.pause();
+  clock.advance(200);
+  assert.equal(spyCallback.mock.callCount(), 0);
+  assert.equal(timer.state(), "paused");
+
+  timer.resume();
+  assert.equal(clock.lastDelay(), 0);
+  clock.advance(1);
+  assert.equal(spyCallback.mock.callCount(), 1);
+  assert.equal(timer.state(), "completed");
+});
+
 test("createInterval() - resume() while waiting does not duplicate the interval", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {});

@@ -27,7 +27,8 @@ export function createTimeout(cb: (...args: any[]) => void, delay?: number | Dat
   function resume() {
     if (isCompleted) return timeoutInstance;
     if (typeof pauseRemains === "number") {
-      waitUntil = Date.now() + pauseRemains;
+      // a Date is an absolute deadline, so pausing must not postpone it
+      if (!(delay instanceof Date)) waitUntil = Date.now() + pauseRemains;
       pauseRemains = null;
     }
     timer && clearTimeout(timer);

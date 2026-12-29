@@ -90,7 +90,8 @@ createTimeout(() => {
 Creates a timer that executes the callback after the specified delay.
 
 - `callback`: Function to execute.
-- `delay`: Number (ms) or Date object.
+- `delay`: Number (ms) or Date object. A Date is an absolute deadline: pausing does not postpone it, and if it passes
+  while paused, the callback runs as soon as the timer is resumed.
 - Returns: `Timer`
 
 ### `createInterval(callback, interval, delay?)`
