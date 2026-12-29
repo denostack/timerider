@@ -363,6 +363,42 @@ test("createInterval() - clear() inside callback stops the interval", (t) => {
   assert.equal(timer.state(), "completed");
 });
 
+test("createInterval() - keeps running when the callback throws", (t) => {
+  const clock = mockClock(t);
+  const errors = catchTimerErrors(t);
+  const spyCallback = mock.fn(() => {
+    throw new Error("callback failed");
+  });
+  const timer = createInterval(spyCallback, 50);
+  t.after(() => timer.clear());
+
+  clock.advance(150);
+  assert.equal(spyCallback.mock.callCount(), 3);
+  assert.equal(errors.length, 3);
+  assert.equal(timer.state(), "waiting");
+});
+
+for (const [method, state] of [
+  ["pause", "paused"],
+  ["clear", "completed"],
+] as const) {
+  test(`createInterval() - stays ${state} when the callback throws after ${method}()`, (t) => {
+    const clock = mockClock(t);
+    const errors = catchTimerErrors(t);
+    const spyCallback = mock.fn(() => {
+      timer[method]();
+      throw new Error("callback failed");
+    });
+    const timer = createInterval(spyCallback, 50);
+    t.after(() => timer.clear());
+
+    clock.advance(200);
+    assert.equal(spyCallback.mock.callCount(), 1);
+    assert.equal(errors.length, 1);
+    assert.equal(timer.state(), state);
+  });
+}
+
 test("createInterval() - skips runs missed during a slow callback", (t) => {
   const clock = mockClock(t);
   const spyCallback = mock.fn(() => {
@@ -479,4 +515,20 @@ function mockClock(t: TestContext) {
       assert.ok(done(), "Expected the timer to run within 100 wakeups");
     },
   };
+}
+
+// Collects errors thrown out of timers, which would otherwise be uncaught exceptions
+function catchTimerErrors(t: TestContext) {
+  const errors: unknown[] = [];
+  const setTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", (cb: () => void, ms: number) =>
+    setTimeout(() => {
+      try {
+        cb();
+      } catch (e) {
+        errors.push(e);
+      }
+    }, ms),
+  );
+  return errors;
 }

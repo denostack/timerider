@@ -89,11 +89,15 @@ export function createInterval(cb: (...args: any[]) => void, interval?: number, 
     cancel?.();
     cancel = setAccurateTimeout(() => {
       cancel = null;
-      cb();
-      if (pauseRemains !== null) return;
-      // skip the runs missed while the callback was running
-      waitUntil = parseInterval(waitUntil, interval || 0);
-      resume();
+      try {
+        cb();
+      } finally {
+        if (pauseRemains === null) {
+          // skip the runs missed while the callback was running
+          waitUntil = parseInterval(waitUntil, interval || 0);
+          resume();
+        }
+      }
     }, waitUntil);
     return intervalInstance;
   }
